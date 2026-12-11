@@ -1,6 +1,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use anyhow::{Context, Result};
 use comrak::nodes::{AstNode, NodeValue};
@@ -136,7 +137,20 @@ fn fetch_remote(
 const FETCH_LIMIT: u64 = 50 * 1024 * 1024;
 
 fn download(url: &str) -> std::result::Result<Vec<u8>, String> {
-    let mut response = ureq::get(url).call().map_err(|e| e.to_string())?;
+    // TLS přes ring (ureq bez výchozího poskytovatele, viz Cargo.toml).
+    // rustls ring označuje za zastaralý (bez post-kvantové výměny klíčů);
+    // alternativa aws-lc-rs je C knihovna stavěná přes cmake — pro stahování
+    // obrázků přes --fetch to za závislost nestojí.
+    #[allow(deprecated)]
+    let provider = rustls::crypto::ring::default_provider();
+    let tls = ureq::tls::TlsConfig::builder()
+        .unversioned_rustls_crypto_provider(Arc::new(provider))
+        .build();
+    let agent = ureq::Agent::config_builder()
+        .tls_config(tls)
+        .build()
+        .new_agent();
+    let mut response = agent.get(url).call().map_err(|e| e.to_string())?;
     response
         .body_mut()
         .with_config()

@@ -37,7 +37,10 @@ katex-rs = "0.4.0"
 syntect = { version = "5.3.0", default-features = false, features = ["default-fancy"] }
 fancy-regex = "0.21.0"
 hyphenation = { version = "0.8.4", features = ["embed_all"] }
-ureq = "3.4.0"
+# ureq 3.6 ve výchozím stavu bere aws-lc-rs (C knihovna přes cmake) — TLS
+# zůstává na ring, poskytovatele předává images.rs
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 lopdf = { version = "0.48", default-features = false }
 tempfile = "3"
 
